@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Peak-OS — AV & Smart Home Operations</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #141821;         /* near-black charcoal */
+    --panel: #1B2130;
+    --panel-2: #21293C;     /* Peak brand charcoal-navy */
+    --line: #E6E8EE;
+    --mist: #EFF1F5;
+    --cloud: #F5F6F9;
+    --white: #FFFFFF;
+    --red: #D3113F;         /* Peak brand crimson */
+    --red-deep: #BB0628;
+    --red-bright: #EA1A3A;
+    --red-tint: #FDE7EC;
+    --gold: #FFCE00;        /* Peak secondary accent */
+    --text: #1E232E;
+    --smoke: #626A78;
+    --faint: #9298A6;
+    --green: #10B981;
+    --green-bg: #D1FAE5;
+    --amber: #F59E0B;
+    --amber-bg: #FEF3C7;
+    --err: #EF4444;
+    --err-bg: #FEE2E2;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Poppins', sans-serif; background: var(--cloud); color: var(--text); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  h1,h2,h3,.display { font-family: 'Poppins', sans-serif; letter-spacing: -0.02em; }
+
+  /* NAV */
+  .nav { background: var(--ink); padding: 0 1.75rem; display: flex; align-items: center; justify-content: space-between; height: 64px; position: sticky; top: 0; z-index: 100; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .nav-brand { display: flex; align-items: center; gap: 0.85rem; }
+  .nav-logo { height: 30px; display: block; }
+  .nav-brand .divider { width: 1px; height: 26px; background: rgba(255,255,255,0.14); }
+  .nav-sys { display: flex; flex-direction: column; line-height: 1.05; }
+  .nav-sys b { font-size: 1.02rem; font-weight: 700; color: var(--white); letter-spacing: -0.01em; }
+  .nav-sys span { font-size: 0.6rem; color: var(--red-bright); text-transform: uppercase; letter-spacing: 0.16em; font-weight: 600; }
+  .nav-tabs { display: flex; height: 100%; gap: 0.15rem; }
+  .nav-tab { height: 100%; padding: 0 1.05rem; display: flex; align-items: center; gap: 0.4rem; color: rgba(255,255,255,0.5); font-size: 0.85rem; font-weight: 500; font-family: 'Poppins',sans-serif; cursor: pointer; border-bottom: 2.5px solid transparent; transition: all 0.18s; border-top: none; border-left: none; border-right: none; background: none; }
+  .nav-tab:hover { color: rgba(255,255,255,0.9); }
+  .nav-tab.active { color: var(--white); border-bottom-color: var(--red); }
+  .powered { font-size: 0.62rem; color: rgba(255,255,255,0.32); text-transform: uppercase; letter-spacing: 0.11em; font-weight: 500; }
+  .powered b { color: rgba(255,255,255,0.6); font-weight: 600; }
+
+  .view { display: none; }
+  .view.active { display: block; animation: fadeIn 0.35s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 1.75rem; }
+
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 1.4rem; flex-wrap: wrap; gap: 1rem; }
+  .page-title { font-size: 1.55rem; font-weight: 700; color: var(--ink); }
+  .page-sub { font-size: 0.88rem; color: var(--smoke); margin-top: 0.15rem; font-weight: 400; }
+
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--white); border: 1px solid var(--line); border-radius: 14px; padding: 1.05rem 1.15rem; position: relative; overflow: hidden; }
+  .stat-card::after { content: ''; position: absolute; top: 0; left: 0; width: 3px; height: 100%; background: var(--red); }
+  .stat-card.c::after { background: var(--panel-2); }
+  .stat-card.g::after { background: var(--green); }
+  .stat-card.a::after { background: var(--gold); }
+  .stat-k { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--faint); font-weight: 600; margin-bottom: 0.4rem; }
+  .stat-v { font-size: 1.55rem; font-weight: 700; color: var(--ink); line-height: 1; }
+  .stat-meta { font-size: 0.72rem; color: var(--smoke); margin-top: 0.35rem; }
+  .stat-meta.up { color: var(--green); font-weight: 600; }
+
+  .pill { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; padding: 0.25rem 0.6rem; border-radius: 99px; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.3rem; }
+  .pill-install { background: var(--red-tint); color: var(--red-deep); }
+  .pill-service { background: var(--amber-bg); color: #B45309; }
+  .pill-quote { background: #E7EAF1; color: var(--panel-2); }
+  .pill-security { background: #E7EAF1; color: var(--panel-2); }
+  .pill-done { background: var(--green-bg); color: #047857; }
+  .pill-progress { background: #FDECEF; color: var(--red-bright); }
+
+  .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .lane { background: var(--white); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .lane-head { padding: 0.9rem 1rem; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 0.7rem; background: var(--cloud); }
+  .tech-avatar { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--white); font-size: 0.9rem; }
+  .tech-name { font-weight: 600; font-size: 0.92rem; color: var(--ink); }
+  .tech-role { font-size: 0.72rem; color: var(--smoke); }
+  .lane-body { padding: 0.75rem; display: flex; flex-direction: column; gap: 0.7rem; min-height: 120px; }
+  .job-card { border: 1px solid var(--line); border-radius: 12px; padding: 0.8rem 0.9rem; cursor: pointer; transition: all 0.16s; background: var(--white); position: relative; }
+  .job-card:hover { border-color: var(--red); box-shadow: 0 4px 16px rgba(211,17,63,0.12); transform: translateY(-1px); }
+  .job-time { font-size: 0.72rem; font-weight: 700; color: var(--red-deep); letter-spacing: 0.01em; margin-bottom: 0.35rem; display: flex; justify-content: space-between; align-items: center; }
+  .job-client { font-weight: 600; font-size: 0.9rem; color: var(--ink); }
+  .job-addr { font-size: 0.75rem; color: var(--smoke); margin-top: 0.15rem; }
+  .job-scope { font-size: 0.78rem; color: var(--text); margin-top: 0.5rem; line-height: 1.45; }
+  .job-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 0.6rem; padding-top: 0.55rem; border-top: 1px dashed var(--line); }
+  .job-val { font-size: 0.8rem; font-weight: 700; color: var(--green); }
+  .lane-empty { text-align: center; padding: 1.5rem 0.5rem; color: var(--faint); font-size: 0.78rem; }
+
+  .card { background: var(--white); border: 1px solid var(--line); border-radius: 16px; }
+  .card-pad { padding: 1.4rem 1.5rem; }
+  .section-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.11em; font-weight: 700; color: var(--faint); margin-bottom: 0.9rem; }
+
+  .quote-grid { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 1.25rem; align-items: start; }
+  .qinput { width: 100%; padding: 1rem 1.1rem; border-radius: 12px; border: 1.5px solid var(--line); font-family: 'Poppins'; font-size: 0.9rem; color: var(--text); background: var(--cloud); resize: none; line-height: 1.65; transition: all 0.18s; font-weight: 400; }
+  .qinput:focus { outline: none; border-color: var(--red); background: var(--white); box-shadow: 0 0 0 3px rgba(211,17,63,0.1); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.85rem 0 0; }
+  .chip { font-size: 0.74rem; padding: 0.4rem 0.7rem; border-radius: 99px; border: 1px solid var(--line); background: var(--white); color: var(--smoke); cursor: pointer; transition: all 0.15s; font-weight: 500; }
+  .chip:hover { border-color: var(--red); color: var(--red-deep); background: var(--red-tint); }
+  .gen-btn { width: 100%; margin-top: 1rem; padding: 0.95rem; background: linear-gradient(135deg, var(--red-deep), var(--red)); color: var(--white); border: none; border-radius: 12px; font-family: 'Poppins'; font-size: 0.92rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: all 0.2s; box-shadow: 0 4px 16px rgba(211,17,63,0.28); }
+  .gen-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(211,17,63,0.4); }
+  .gen-btn:disabled { opacity: 0.6; cursor: default; transform: none; }
+
+  .quote-out { min-height: 380px; display: flex; flex-direction: column; }
+  .quote-placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--faint); padding: 2rem; border: 2px dashed var(--line); border-radius: 16px; }
+  .quote-placeholder .big { font-size: 2.2rem; margin-bottom: 0.6rem; opacity: 0.7; }
+  .spinner-box { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem; }
+  .spinner-box.show { display: flex; }
+  .spinner { width: 42px; height: 42px; border: 3px solid var(--mist); border-top-color: var(--red); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 1rem; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spin-txt { font-weight: 600; color: var(--text); font-size: 0.92rem; }
+  .spin-sub { font-size: 0.78rem; color: var(--smoke); margin-top: 0.35rem; font-style: italic; }
+
+  .quote-doc { display: none; border: 1.5px solid var(--red); border-radius: 16px; overflow: hidden; box-shadow: 0 8px 30px rgba(211,17,63,0.14); }
+  .quote-doc.show { display: block; animation: fadeIn 0.4s ease; }
+  .quote-doc-head { background: linear-gradient(135deg, var(--ink), var(--panel-2)); padding: 1.1rem 1.35rem; display: flex; align-items: center; justify-content: space-between; }
+  .qd-badge { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.13em; font-weight: 700; color: var(--red-bright); }
+  .qd-title { font-size: 1.05rem; font-weight: 700; color: var(--white); margin-top: 0.15rem; }
+  .qd-num { font-size: 0.72rem; color: rgba(255,255,255,0.5); }
+  .quote-lines { padding: 0.4rem 1.35rem; }
+  .qline { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 0.7rem 0; border-bottom: 1px solid var(--mist); animation: fadeIn 0.4s ease both; }
+  .qline:last-child { border-bottom: none; }
+  .qline-name { font-size: 0.86rem; font-weight: 600; color: var(--ink); }
+  .qline-desc { font-size: 0.74rem; color: var(--smoke); margin-top: 0.1rem; }
+  .qline-amt { font-size: 0.86rem; font-weight: 700; color: var(--text); white-space: nowrap; }
+  .qline-qty { font-size: 0.72rem; color: var(--faint); }
+  .quote-totals { background: var(--cloud); padding: 1rem 1.35rem; border-top: 1px solid var(--line); }
+  .qtot { display: flex; justify-content: space-between; font-size: 0.84rem; color: var(--smoke); padding: 0.2rem 0; }
+  .qtot.grand { font-size: 1.15rem; font-weight: 700; color: var(--ink); padding-top: 0.6rem; margin-top: 0.4rem; border-top: 2px solid var(--line); }
+  .qtot.grand span:last-child { color: var(--green); }
+  .quote-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; padding: 1rem 1.35rem; border-top: 1px solid var(--line); }
+  .qbtn { padding: 0.75rem; border-radius: 10px; font-family: 'Poppins'; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: all 0.18s; border: 1.5px solid var(--line); background: var(--white); color: var(--text); }
+  .qbtn:hover { border-color: var(--smoke); }
+  .qbtn.primary { border: none; background: var(--green); color: var(--white); }
+  .qbtn.primary:hover { background: #059669; transform: translateY(-1px); }
+
+  .reg-grid { display: grid; grid-template-columns: 300px 1fr; gap: 1.25rem; align-items: start; }
+  .home-list { display: flex; flex-direction: column; gap: 0.6rem; }
+  .home-item { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 0.9rem 1rem; cursor: pointer; transition: all 0.16s; }
+  .home-item:hover { border-color: var(--red); }
+  .home-item.active { border-color: var(--red); background: var(--red-tint); box-shadow: 0 0 0 1px var(--red); }
+  .home-name { font-weight: 600; font-size: 0.9rem; color: var(--ink); }
+  .home-addr { font-size: 0.75rem; color: var(--smoke); margin-top: 0.15rem; }
+  .home-meta { font-size: 0.7rem; color: var(--faint); margin-top: 0.45rem; display: flex; gap: 0.8rem; }
+
+  .sys-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.1rem; flex-wrap: wrap; gap: 0.6rem; }
+  .sys-name { font-size: 1.2rem; font-weight: 700; color: var(--ink); }
+  .room-block { margin-bottom: 1.1rem; }
+  .room-title { font-size: 0.78rem; font-weight: 700; color: var(--red-deep); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.55rem; display: flex; align-items: center; gap: 0.45rem; }
+  .gear-row { display: flex; align-items: center; justify-content: space-between; padding: 0.65rem 0.85rem; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 0.45rem; background: var(--white); }
+  .gear-name { font-size: 0.85rem; font-weight: 600; color: var(--ink); }
+  .gear-model { font-size: 0.73rem; color: var(--smoke); }
+  .gear-right { text-align: right; }
+  .gear-serial { font-size: 0.7rem; color: var(--faint); }
+  .warranty { font-size: 0.66rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 6px; }
+  .warranty.ok { background: var(--green-bg); color: #047857; }
+  .warranty.soon { background: var(--amber-bg); color: #B45309; }
+
+  .portal-hero { background: linear-gradient(135deg, var(--ink), var(--panel-2)); border-radius: 18px; padding: 1.9rem; color: var(--white); position: relative; overflow: hidden; margin-bottom: 1.25rem; }
+  .portal-hero::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 85% 20%, rgba(211,17,63,0.28), transparent 45%); }
+  .ph-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--red-bright); font-weight: 700; position: relative; }
+  .ph-name { font-size: 1.7rem; font-weight: 700; margin: 0.3rem 0 0.15rem; position: relative; }
+  .ph-sub { font-size: 0.85rem; color: rgba(255,255,255,0.6); position: relative; }
+  .portal-cols { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 1.25rem; align-items: start; }
+  .appt-card { display: flex; gap: 1rem; align-items: center; padding: 1rem; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 0.8rem; }
+  .appt-date { width: 58px; height: 58px; border-radius: 12px; background: linear-gradient(135deg, var(--red-deep), var(--red)); color: var(--white); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+  .appt-mon { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+  .appt-day { font-size: 1.35rem; font-weight: 700; line-height: 1; }
+  .appt-info h4 { font-size: 0.92rem; color: var(--ink); font-weight: 600; }
+  .appt-info p { font-size: 0.78rem; color: var(--smoke); margin-top: 0.15rem; }
+  .approve-box { background: linear-gradient(135deg, #FFF4F6, #FDECEF); border: 1.5px solid var(--red); border-radius: 14px; padding: 1.2rem; text-align: center; }
+  .approve-amt { font-size: 1.9rem; font-weight: 700; color: var(--ink); }
+  .approve-btn { width: 100%; margin-top: 0.8rem; padding: 0.85rem; background: var(--green); color: var(--white); border: none; border-radius: 11px; font-family: 'Poppins'; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.18s; }
+  .approve-btn:hover { background: #059669; transform: translateY(-1px); box-shadow: 0 6px 18px rgba(16,185,129,0.3); }
+
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--ink); color: var(--white); padding: 0.9rem 1.5rem; border-radius: 12px; font-size: 0.88rem; font-weight: 500; box-shadow: 0 12px 40px rgba(0,0,0,0.3); z-index: 200; opacity: 0; transition: all 0.35s cubic-bezier(0.4,0,0.2,1); display: flex; align-items: center; gap: 0.6rem; max-width: 90vw; }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  .toast b { color: var(--red-bright); }
+
+  .mobile-tabs { display: none; }
+  @media (max-width: 920px) {
+    .stat-row { grid-template-columns: repeat(2,1fr); }
+    .board { grid-template-columns: 1fr; }
+    .quote-grid, .reg-grid, .portal-cols { grid-template-columns: 1fr; }
+    .nav-tabs { display: none; }
+    .powered { display: none; }
+    .mobile-tabs { display: flex; overflow-x: auto; background: var(--ink); padding: 0 0.5rem; }
+    .mobile-tabs .nav-tab { border-bottom-width: 2.5px; white-space: nowrap; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-brand">
+    <img class="nav-logo" src="peak-logo.png" alt="Peak Audio Video">
+    <div class="divider"></div>
+    <div class="nav-sys">
+      <b>Peak-OS</b>
+      <span>Operations</span>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" data-v="dispatch" onclick="show('dispatch')">◫ Dispatch</button>
+    <button class="nav-tab" data-v="quote" onclick="show('quote')">✦ Smart Quote</button>
+    <button class="nav-tab" data-v="registry" onclick="show('registry')">⬡ System Registry</button>
+    <button class="nav-tab" data-v="portal" onclick="show('portal')">◑ Client View</button>
+  </div>
+  <div class="powered">Built by <b>Artificer Systems</b></div>
+</nav>
+
+<div class="mobile-tabs">
+  <button class="nav-tab active" data-v="dispatch" onclick="show('dispatch')">◫ Dispatch</button>
+  <button class="nav-tab" data-v="quote" onclick="show('quote')">✦ Smart Quote</button>
+  <button class="nav-tab" data-v="registry" onclick="show('registry')">⬡ Registry</button>
+  <button class="nav-tab" data-v="portal" onclick="show('portal')">◑ Client</button>
+</div>
+
+<!-- ============ DISPATCH ============ -->
+<div id="view-dispatch" class="view active">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <div class="page-title">Today's Dispatch</div>
+        <div class="page-sub">Tuesday, June 30, 2026 · 3 crews out · Halifax Regional Municipality</div>
+      </div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-k">Jobs Today</div><div class="stat-v">7</div><div class="stat-meta">2 installs · 2 service · 1 security · 2 quotes</div></div>
+      <div class="stat-card c"><div class="stat-k">Scheduled Revenue</div><div class="stat-v">$21.6k</div><div class="stat-meta up">▲ booked this week</div></div>
+      <div class="stat-card g"><div class="stat-k">Open Quotes</div><div class="stat-v">$58.4k</div><div class="stat-meta">7 awaiting client approval</div></div>
+      <div class="stat-card a"><div class="stat-k">Unassigned</div><div class="stat-v">1</div><div class="stat-meta">Riverview service call</div></div>
+    </div>
+
+    <div class="board">
+      <!-- Tech 1 -->
+      <div class="lane">
+        <div class="lane-head">
+          <div class="tech-avatar" style="background:linear-gradient(135deg,#BB0628,#EA1A3A)">DM</div>
+          <div><div class="tech-name">Dale MacNeil</div><div class="tech-role">Lead Integrator · Van 1</div></div>
+        </div>
+        <div class="lane-body">
+          <div class="job-card" onclick="show('registry')">
+            <div class="job-time"><span>8:00 AM – 1:00 PM</span><span class="pill pill-install">Install</span></div>
+            <div class="job-client">Hollis Residence</div>
+            <div class="job-addr">14 Shoreline Cres, Bedford</div>
+            <div class="job-scope">Sonos Arc + Sub, 65" Samsung Frame, in-ceiling Atmos pair. Living room theatre.</div>
+            <div class="job-foot"><span class="pill pill-progress">On site now</span><span class="job-val">$6,850</span></div>
+          </div>
+          <div class="job-card" onclick="toast('Job opened — full work order, checklist & photos in the real app')">
+            <div class="job-time"><span>2:30 PM – 3:30 PM</span><span class="pill pill-service">Service</span></div>
+            <div class="job-client">Chu Residence</div>
+            <div class="job-addr">88 Larry Uteck Blvd, Halifax</div>
+            <div class="job-scope">Control4 remote not pairing — reprogram + firmware update.</div>
+            <div class="job-foot"><span class="pill pill-done">Confirmed</span><span class="job-val">$180</span></div>
+          </div>
+        </div>
+      </div>
+      <!-- Tech 2 -->
+      <div class="lane">
+        <div class="lane-head">
+          <div class="tech-avatar" style="background:linear-gradient(135deg,#21293C,#3A4560)">TB</div>
+          <div><div class="tech-name">Tanya Boudreau</div><div class="tech-role">Networks & Security · Van 2</div></div>
+        </div>
+        <div class="lane-body">
+          <div class="job-card" onclick="toast('Job opened — camera coverage map & device list attached in the real app')">
+            <div class="job-time"><span>9:00 AM – 12:30 PM</span><span class="pill pill-security">Security</span></div>
+            <div class="job-client">Harbourstone Dental</div>
+            <div class="job-addr">120 Bedford Hwy, Halifax · Commercial</div>
+            <div class="job-scope">UniFi Protect — 6 cameras, NVR, door access + alarm tie-in for the clinic.</div>
+            <div class="job-foot"><span class="pill pill-progress">On site now</span><span class="job-val">$8,900</span></div>
+          </div>
+          <div class="job-card" onclick="show('quote')">
+            <div class="job-time"><span>2:00 PM – 3:00 PM</span><span class="pill pill-quote">Quote Visit</span></div>
+            <div class="job-client">Marsh Residence</div>
+            <div class="job-addr">7 Kearney Lake Rd, Halifax</div>
+            <div class="job-scope">Whole-home audio + theatre walkthrough — build quote on site with Smart Quote.</div>
+            <div class="job-foot"><span class="pill pill-done">Confirmed</span><span class="job-val">Est. $12k</span></div>
+          </div>
+        </div>
+      </div>
+      <!-- Tech 3 -->
+      <div class="lane">
+        <div class="lane-head">
+          <div class="tech-avatar" style="background:linear-gradient(135deg,#141821,#626A78)">RP</div>
+          <div><div class="tech-name">Ryan Peck</div><div class="tech-role">Automation Tech · Van 3</div></div>
+        </div>
+        <div class="lane-body">
+          <div class="job-card" onclick="toast('Job opened — Lutron scene & shade programming checklist in the real app')">
+            <div class="job-time"><span>8:30 AM – 11:00 AM</span><span class="pill pill-service">Service</span></div>
+            <div class="job-client">Aucoin Residence</div>
+            <div class="job-addr">33 Portland Hills Dr, Dartmouth</div>
+            <div class="job-scope">Lutron — add 3 dimmers + reprogram motorized shade schedule.</div>
+            <div class="job-foot"><span class="pill pill-done">Confirmed</span><span class="job-val">$540</span></div>
+          </div>
+          <div class="job-card" onclick="show('quote')">
+            <div class="job-time"><span>1:00 PM – 2:00 PM</span><span class="pill pill-quote">Quote Visit</span></div>
+            <div class="job-client">Pinehill Boardroom</div>
+            <div class="job-addr">1595 Barrington St, Halifax · Commercial</div>
+            <div class="job-scope">Boardroom AV + video conferencing estimate.</div>
+            <div class="job-foot"><span class="pill pill-done">Confirmed</span><span class="job-val">Est. $15k</span></div>
+          </div>
+          <div class="lane-empty">+ drag the unassigned Riverview call here</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SMART QUOTE ============ -->
+<div id="view-quote" class="view">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <div class="page-title">Smart Quote</div>
+        <div class="page-sub">Describe the job in plain words — Peak AI builds the itemized estimate. No more 45-minute spreadsheet quotes.</div>
+      </div>
+    </div>
+
+    <div class="quote-grid">
+      <div class="card card-pad">
+        <div class="section-label">1 · Describe the job</div>
+        <textarea class="qinput" id="qtext" rows="7">Living room home theatre for the Marsh place on Kearney Lake Rd. Client wants a 77 inch OLED, a Sonos Arc soundbar with a Sub and two Era 300 surrounds, and in-ceiling speakers for the kitchen and patio. They also need a UniFi access point since the wifi is weak out back. Wall mount the TV and hide all the wiring.</textarea>
+        <div class="chip-row">
+          <span class="chip" onclick="setPrompt(0)">🎬 Home theatre</span>
+          <span class="chip" onclick="setPrompt(1)">🔊 Whole-home audio</span>
+          <span class="chip" onclick="setPrompt(2)">🎥 Security & cameras</span>
+          <span class="chip" onclick="setPrompt(3)">🏢 Boardroom AV</span>
+        </div>
+        <div class="section-label" style="margin-top:1.3rem">2 · Client & site</div>
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;font-size:0.82rem;color:var(--smoke)">
+          <div style="flex:1;min-width:140px"><b style="color:var(--ink)">Marsh Residence</b><br>7 Kearney Lake Rd, Halifax</div>
+          <div style="flex:1;min-width:140px">HST (NS) · 14%<br>Travel zone: Halifax core</div>
+        </div>
+        <button class="gen-btn" id="genBtn" onclick="genQuote()">✦ Generate Quote with Peak AI</button>
+      </div>
+
+      <div class="quote-out">
+        <div class="quote-placeholder" id="qPlaceholder">
+          <div class="big">✦</div>
+          <div style="font-weight:600;color:var(--smoke)">Your itemized quote appears here</div>
+          <div style="font-size:0.8rem;margin-top:0.3rem">Gear, labour, travel & HST — priced from your catalogue</div>
+        </div>
+        <div class="spinner-box" id="qSpinner">
+          <div class="spinner"></div>
+          <div class="spin-txt">Peak AI is building your quote…</div>
+          <div class="spin-sub">Matching gear to your catalogue · calculating labour · applying NS HST</div>
+        </div>
+        <div class="quote-doc" id="qDoc">
+          <div class="quote-doc-head">
+            <div>
+              <div class="qd-badge">✦ AI-Generated Estimate</div>
+              <div class="qd-title" id="qDocTitle">Living Room Theatre + Audio</div>
+            </div>
+            <div style="text-align:right"><div class="qd-num">Quote #PK-1042</div><div class="qd-num" id="qDocClient">Marsh Residence</div></div>
+          </div>
+          <div class="quote-lines" id="qLines"></div>
+          <div class="quote-totals">
+            <div class="qtot"><span>Equipment</span><span id="tEquip">—</span></div>
+            <div class="qtot"><span>Labour (installation)</span><span id="tLabour">—</span></div>
+            <div class="qtot"><span>Travel — Halifax core</span><span id="tTravel">—</span></div>
+            <div class="qtot"><span>HST (14%)</span><span id="tHst">—</span></div>
+            <div class="qtot grand"><span>Total</span><span id="tGrand">—</span></div>
+          </div>
+          <div class="quote-actions">
+            <button class="qbtn" onclick="toast('PDF quote emailed to client — tracked in the real app')">✉ Email to client</button>
+            <button class="qbtn primary" onclick="toast('Quote → Job. Scheduled to dispatch board & added to System Registry','✓ Converted to job')">✓ Approve & schedule</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SYSTEM REGISTRY ============ -->
+<div id="view-registry" class="view">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <div class="page-title">System Registry</div>
+        <div class="page-sub">Every system Peak has installed — by site. The thing Jobber can't do: your tech walks in already knowing what's on the wall.</div>
+      </div>
+    </div>
+    <div class="reg-grid">
+      <div class="home-list" id="homeList"></div>
+      <div class="card card-pad" id="sysPanel"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CLIENT PORTAL ============ -->
+<div id="view-portal" class="view">
+  <div class="wrap">
+    <div class="portal-hero">
+      <div class="ph-label">Peak Audio Video · Client Portal</div>
+      <div class="ph-name">Welcome back, the Hollis family</div>
+      <div class="ph-sub">14 Shoreline Crescent, Bedford · Client since 2024</div>
+    </div>
+    <div class="portal-cols">
+      <div>
+        <div class="card card-pad" style="margin-bottom:1.25rem">
+          <div class="section-label">Upcoming appointment</div>
+          <div class="appt-card">
+            <div class="appt-date"><div class="appt-mon">Jun</div><div class="appt-day">30</div></div>
+            <div class="appt-info"><h4>Home Theatre Install</h4><p>8:00 AM – 1:00 PM · Dale MacNeil (Van 1)</p><p style="color:var(--red-deep);font-weight:600;margin-top:0.3rem">● Dale is on site now</p></div>
+          </div>
+          <div class="appt-card">
+            <div class="appt-date" style="background:linear-gradient(135deg,#9298A6,#C3C8D2)"><div class="appt-mon">Jul</div><div class="appt-day">14</div></div>
+            <div class="appt-info"><h4>Calibration follow-up</h4><p>10:00 AM · Dolby Atmos tuning + client walkthrough</p></div>
+          </div>
+        </div>
+        <div class="card card-pad">
+          <div class="section-label">Your installed system</div>
+          <div class="gear-row"><div><div class="gear-name">Sonos Arc + Sub Gen 3</div><div class="gear-model">Living room · Dolby Atmos</div></div><span class="warranty ok">Under warranty</span></div>
+          <div class="gear-row"><div><div class="gear-name">Samsung 65" Frame TV</div><div class="gear-model">Living room · wall-mounted</div></div><span class="warranty ok">Under warranty</span></div>
+          <div class="gear-row"><div><div class="gear-name">Lutron Caséta — 8 dimmers</div><div class="gear-model">Main floor lighting + shades</div></div><span class="warranty soon">Expires Aug</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="approve-box">
+          <div class="section-label" style="margin-bottom:0.4rem">Quote awaiting your approval</div>
+          <div style="font-size:0.82rem;color:var(--smoke);margin-bottom:0.6rem">In-ceiling Atmos height pair — upstairs den</div>
+          <div class="approve-amt">$2,640</div>
+          <div style="font-size:0.74rem;color:var(--faint)">incl. HST · Quote #PK-1039</div>
+          <button class="approve-btn" onclick="toast('Peak is notified & the job hits the dispatch board','✓ Quote approved')">Approve this quote</button>
+          <div style="font-size:0.72rem;color:var(--faint);margin-top:0.6rem;cursor:pointer" onclick="toast('Opens full itemized quote PDF')">View full details →</div>
+        </div>
+        <div class="card card-pad" style="margin-top:1.25rem">
+          <div class="section-label">Need a hand?</div>
+          <div style="font-size:0.85rem;color:var(--text);line-height:1.6">Something not working right? Request service and Peak sees it instantly — with your full system already on file.</div>
+          <button class="qbtn" style="width:100%;margin-top:0.9rem" onclick="toast('Tech will see your full system before they arrive','✓ Request received')">Request service</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastMsg"></span></div>
+
+<script>
+  function show(name) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + name).classList.add('active');
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.v === name));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  let toastTimer;
+  function toast(msg, lead) {
+    const t = document.getElementById('toast');
+    document.getElementById('toastMsg').innerHTML = (lead ? '<b>' + lead + '</b>&nbsp; ' : '') + msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  // Each preset swaps the prompt AND the resulting quote — so the demo feels real across service lines
+  const PRESETS = [
+    { prompt: "Living room home theatre. Client wants a 77 inch OLED, Sonos Arc soundbar with a Sub and two Era 300 surrounds, plus in-ceiling speakers for the kitchen. Wall mount and hide all wiring.",
+      title: "Living Room Theatre + Audio", client: "Marsh Residence",
+      lines: [
+        { name: 'LG 77" C4 OLED evo TV', desc: 'Living room · 4K 120Hz', qty: 1, amt: 3499 },
+        { name: 'Sonos Arc Ultra soundbar', desc: 'Dolby Atmos', qty: 1, amt: 1299 },
+        { name: 'Sonos Sub (Gen 3)', desc: 'Wireless subwoofer', qty: 1, amt: 999 },
+        { name: 'Sonos Era 300 (surrounds)', desc: 'Rear surround pair', qty: 2, amt: 649 },
+        { name: 'Sonos in-ceiling speakers', desc: 'Kitchen + patio · by Sonance', qty: 4, amt: 299 },
+        { name: 'UniFi U6 Pro access point', desc: 'Backyard coverage', qty: 1, amt: 189 },
+        { name: 'Full-motion mount + supplies', desc: 'In-wall cable management kit', qty: 1, amt: 320 } ],
+      labour: 1850, travel: 60 },
+    { prompt: "Whole-home audio for a new build — six zones of in-ceiling speakers (kitchen, living, primary bed, two baths, patio) each on a Sonos Amp, all controlled from their phones.",
+      title: "Whole-Home Audio · 6 Zones", client: "Marsh Residence",
+      lines: [
+        { name: 'Sonos Amp', desc: 'One per zone', qty: 6, amt: 899 },
+        { name: 'Sonance in-ceiling pair', desc: '6 zones · painted to match', qty: 6, amt: 380 },
+        { name: 'Wire, backboxes & trim', desc: 'Rough-in materials', qty: 1, amt: 640 },
+        { name: 'Rack + power conditioning', desc: 'Structured wiring closet', qty: 1, amt: 780 } ],
+      labour: 3400, travel: 60 },
+    { prompt: "Security package for a small clinic. Six UniFi Protect cameras covering entrances and parking, an NVR, and door access control tied into their alarm.",
+      title: "Security & Surveillance", client: "Harbourstone Dental",
+      lines: [
+        { name: 'UniFi Protect G5 cameras', desc: 'Entrances + parking', qty: 6, amt: 279 },
+        { name: 'UniFi NVR (Network Video Recorder)', desc: '2× 8TB drives', qty: 1, amt: 1180 },
+        { name: 'UniFi Access door kit', desc: 'Reader + hub + strike', qty: 2, amt: 640 },
+        { name: 'PoE switch (16-port)', desc: 'Powers all cameras', qty: 1, amt: 420 },
+        { name: 'Alarm panel integration', desc: 'Tie-in to existing system', qty: 1, amt: 360 } ],
+      labour: 2600, travel: 90 },
+    { prompt: "Boardroom AV for a downtown office. 85 inch display, ceiling mics and speakers, a PTZ camera for video calls, and a one-touch system to start meetings.",
+      title: "Boardroom AV + Conferencing", client: "Pinehill Boardroom",
+      lines: [
+        { name: 'Samsung 85" 4K display', desc: 'Commercial-grade', qty: 1, amt: 3299 },
+        { name: 'Q-SYS conferencing processor', desc: 'One-touch meeting control', qty: 1, amt: 2400 },
+        { name: 'Ceiling microphone array', desc: 'Full-room pickup', qty: 2, amt: 1150 },
+        { name: 'PTZ conferencing camera', desc: 'Auto-framing', qty: 1, amt: 1290 },
+        { name: 'Ceiling speakers + amp', desc: 'Program audio', qty: 1, amt: 940 },
+        { name: 'Touch panel + rack', desc: 'Control + AV rack build', qty: 1, amt: 1650 } ],
+      labour: 3200, travel: 120 } ];
+
+  const HST_RATE = 0.14;
+  const money = n => '$' + n.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  let current = 0;
+
+  function setPrompt(i) { current = i; document.getElementById('qtext').value = PRESETS[i].prompt; }
+
+  let quoteNum = 1042;
+  function genQuote() {
+    const btn = document.getElementById('genBtn');
+    btn.disabled = true;
+    document.getElementById('qPlaceholder').style.display = 'none';
+    document.getElementById('qDoc').classList.remove('show');
+    document.getElementById('qSpinner').classList.add('show');
+    setTimeout(() => {
+      document.getElementById('qSpinner').classList.remove('show');
+      renderQuote(PRESETS[current]);
+      document.getElementById('qDoc').classList.add('show');
+      btn.disabled = false;
+      btn.textContent = '✦ Regenerate';
+    }, 2100);
+  }
+
+  function renderQuote(p) {
+    document.getElementById('qDocTitle').textContent = p.title;
+    document.getElementById('qDocClient').textContent = p.client;
+    const wrap = document.getElementById('qLines');
+    wrap.innerHTML = '';
+    let equip = 0;
+    p.lines.forEach((l, i) => {
+      const line = l.amt * l.qty;
+      equip += line;
+      const row = document.createElement('div');
+      row.className = 'qline';
+      row.style.animationDelay = (i * 0.06) + 's';
+      row.innerHTML = `<div><div class="qline-name">${l.name}</div><div class="qline-desc">${l.desc}</div></div>
+        <div style="text-align:right"><div class="qline-amt">${money(line)}</div>${l.qty > 1 ? `<div class="qline-qty">${l.qty} × ${money(l.amt)}</div>` : ''}</div>`;
+      wrap.appendChild(row);
+    });
+    const subtotal = equip + p.labour + p.travel;
+    const hst = subtotal * HST_RATE;
+    document.getElementById('tEquip').textContent = money(equip);
+    document.getElementById('tLabour').textContent = money(p.labour);
+    document.getElementById('tTravel').textContent = money(p.travel);
+    document.getElementById('tHst').textContent = money(hst);
+    document.getElementById('tGrand').textContent = money(subtotal + hst);
+  }
+
+  // System Registry data
+  const HOMES = [
+    { id: 0, name: 'Hollis Residence', addr: '14 Shoreline Cres, Bedford', since: '2024', systems: 4, kind: 'Residential',
+      rooms: [
+        { room: '🎬 Living Room', gear: [
+          { n: 'Samsung 65" Frame TV', m: 'QN65LS03D · wall-mounted', s: 'SN-A4F92K', w: 'ok' },
+          { n: 'Sonos Arc + Sub Gen 3', m: 'Dolby Atmos 5.1.2', s: 'SN-SNS8821', w: 'ok' },
+          { n: 'In-ceiling Atmos pair', m: 'Sonance VP66 R2', s: 'SN-SO1190', w: 'ok' } ] },
+        { room: '💡 Main Floor', gear: [
+          { n: 'Lutron Caséta hub', m: 'Smart Bridge Pro', s: 'SN-LUT4410', w: 'soon' },
+          { n: 'Caséta dimmers ×8', m: 'PD-6WCL', s: 'SN-LUT4411+', w: 'soon' },
+          { n: 'Motorized shades ×3', m: 'Serena roller', s: 'SN-LUT4460+', w: 'ok' } ] },
+        { room: '📶 Network', gear: [
+          { n: 'UniFi Dream Router', m: 'UDR · 2.5Gb', s: 'SN-UBQ7781', w: 'ok' } ] }
+      ] },
+    { id: 1, name: 'Harbourstone Dental', addr: '120 Bedford Hwy, Halifax', since: '2025', systems: 3, kind: 'Commercial',
+      rooms: [
+        { room: '🎥 Security & Surveillance', gear: [
+          { n: 'UniFi Protect cameras ×6', m: 'G5 Bullet + NVR', s: 'SN-UBQ9940+', w: 'ok' },
+          { n: 'UniFi Access door kit ×2', m: 'Reader + strike', s: 'SN-UBQ9970+', w: 'ok' } ] },
+        { room: '📶 Network', gear: [
+          { n: 'UniFi Dream Machine Pro', m: 'UDM-Pro', s: 'SN-UBQ9902', w: 'ok' },
+          { n: 'PoE switch 16-port', m: 'USW-16-PoE', s: 'SN-UBQ9921', w: 'ok' } ] },
+        { room: '🔊 Waiting Room', gear: [
+          { n: 'Sonos Amp + ceiling pair', m: 'Background music', s: 'SN-SNS4410', w: 'ok' } ] }
+      ] },
+    { id: 2, name: 'Aucoin Residence', addr: '33 Portland Hills Dr, Dartmouth', since: '2023', systems: 3, kind: 'Residential',
+      rooms: [
+        { room: '💡 Whole Home', gear: [
+          { n: 'Lutron Caséta hub', m: 'Smart Bridge Pro', s: 'SN-LUT2201', w: 'ok' },
+          { n: 'Caséta dimmers ×11', m: 'PD-6WCL', s: 'SN-LUT2202+', w: 'ok' },
+          { n: 'Motorized shades ×6', m: 'Serena honeycomb', s: 'SN-LUT2240+', w: 'ok' } ] },
+        { room: '🔊 Kitchen & Patio', gear: [
+          { n: 'Sonos Amp + speakers', m: 'In-ceiling + outdoor pair', s: 'SN-SNS3312', w: 'ok' } ] }
+      ] }
+  ];
+
+  function renderHomes() {
+    const list = document.getElementById('homeList');
+    list.innerHTML = '';
+    HOMES.forEach(h => {
+      const el = document.createElement('div');
+      el.className = 'home-item' + (h.id === 0 ? ' active' : '');
+      el.onclick = () => selectHome(h.id);
+      el.innerHTML = `<div class="home-name">${h.name}</div><div class="home-addr">${h.addr}</div>
+        <div class="home-meta"><span>⬡ ${h.systems} systems</span><span>${h.kind}</span></div>`;
+      el.dataset.id = h.id;
+      list.appendChild(el);
+    });
+    selectHome(0);
+  }
+  function selectHome(id) {
+    document.querySelectorAll('.home-item').forEach(e => e.classList.toggle('active', +e.dataset.id === id));
+    const h = HOMES[id];
+    const p = document.getElementById('sysPanel');
+    let html = `<div class="sys-head"><div><div class="sys-name">${h.name}</div><div class="page-sub">${h.addr} · ${h.kind} · client since ${h.since}</div></div>
+      <button class="qbtn" onclick="toast('Full system pre-loaded for the tech','✓ Service ticket created')">+ New service ticket</button></div>`;
+    h.rooms.forEach(r => {
+      html += `<div class="room-block"><div class="room-title">${r.room}</div>`;
+      r.gear.forEach(g => {
+        const w = g.w === 'ok' ? '<span class="warranty ok">Warranty OK</span>' : '<span class="warranty soon">Expiring soon</span>';
+        html += `<div class="gear-row"><div><div class="gear-name">${g.n}</div><div class="gear-model">${g.m}</div></div>
+          <div class="gear-right"><div class="gear-serial">${g.s}</div>${w}</div></div>`;
+      });
+      html += `</div>`;
+    });
+    p.innerHTML = html;
+  }
+
+  renderHomes();
+</script>
+</body></html>
